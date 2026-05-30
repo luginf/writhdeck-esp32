@@ -13,7 +13,13 @@ git clone https://github.com/msteveb/jimtcl.git /tmp/jimtcl
 cp -a /tmp/jimtcl/. lib/jimtcl/
 
 cd lib/jimtcl
-./configure --minimal   # generates jimautoconf.h; --minimal disables posix/exec/ssl
+./configure --minimal          # generate jimautoconf.h for your host
+cd ../..
+python3 tools/patch-jimtcl.py  # immediately patch it for ESP32
+
+# patch-jimtcl.py disables PTY, fork, dlopen, Unix sockets and other Linux-only
+# features, and sets TCL_LIBRARY=/spiffs and TCL_PLATFORM_OS=esp32.
+# Run it every time you re-run ./configure.
 ```
 
 ## Required modules

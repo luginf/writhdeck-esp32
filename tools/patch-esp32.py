@@ -7,6 +7,7 @@ Applies minimal patches to make the JimTcl build run on ESP32:
   - stty calls removed (UART already configured by C setup code)
   - Platform/TTY checks in tui-main removed
   - Terminal size uses a configurable default instead of stty
+  - Non-English i18n blocks removed (saves ~7 KB RAM)
 
 Usage:
     python3 tools/patch-esp32.py [--src PATH] [--out PATH]
@@ -18,6 +19,7 @@ Defaults:
 
 import argparse
 import os
+import re
 import sys
 
 # ---------------------------------------------------------------------------
@@ -141,6 +143,27 @@ PATCHES = [
         "}\n",
     ),
 
+    # 8. file mkdir — SPIFFS is a flat filesystem; mkdir is not supported.
+    #    Turn it into a no-op so WrithDeck starts even if /spiffs/docs/ doesn't
+    #    exist as a real directory (files are stored with path-like names).
+    (
+        "        return $r\n"
+        "    }\n"
+        "    __file_jim $sub {*}$args\n"
+        "}\n"
+        "\n"
+        "# --- 6. encoding convertfrom/convertto",
+
+        "        return $r\n"
+        "    }\n"
+        "    # ESP32/SPIFFS: directories are not real — mkdir is a no-op\n"
+        "    if {$sub eq \"mkdir\"} { return \"\" }\n"
+        "    __file_jim $sub {*}$args\n"
+        "}\n"
+        "\n"
+        "# --- 6. encoding convertfrom/convertto",
+    ),
+
     # 7. tui-main — remove the Windows platform check and the stty/TTY guard.
     #    On ESP32 we are always on the UART, never Windows.
     (
@@ -160,6 +183,42 @@ PATCHES = [
         "    tui-init\n",
     ),
 ]
+
+
+def remove_i18n_non_english(src: str) -> tuple[str, int]:
+    """Remove all  dict set ::i18n LANG { ... }  blocks except 'en'.
+
+    Returns (patched_content, number_of_blocks_removed).
+    Each block is a top-level brace group — matched by counting { } depth.
+    """
+    result = []
+    removed = 0
+    i = 0
+    while i < len(src):
+        # Look for  \ndict set ::i18n LANG {  where LANG != en
+        m = re.search(r'\ndict set ::i18n (?!en\b)(\w+) \{', src[i:])
+        if not m:
+            result.append(src[i:])
+            break
+        start = i + m.start()
+        brace_pos = i + m.end() - 1   # position of the opening {
+        result.append(src[i:start])    # everything before this block
+
+        # Walk forward to find the matching closing }
+        depth = 1
+        j = brace_pos + 1
+        while j < len(src) and depth > 0:
+            if src[j] == '{':
+                depth += 1
+            elif src[j] == '}':
+                depth -= 1
+            j += 1
+        # src[start:j] is the full block — skip it
+        lang = m.group(1)
+        result.append(f"\n# i18n '{lang}' removed by patch-esp32.py (ESP32 RAM savings)\n")
+        removed += 1
+        i = j
+    return "".join(result), removed
 
 
 def apply_patches(src: str) -> tuple[str, list[str]]:
@@ -199,6 +258,7 @@ def main():
         src = f.read()
 
     patched, missed = apply_patches(src)
+    patched, i18n_removed = remove_i18n_non_english(patched)
 
     if missed:
         print("WARNING: the following patches did not match (source may have changed):",
@@ -212,6 +272,7 @@ def main():
 
     applied = len(PATCHES) - len(missed)
     print(f"Generated {out_path}  ({applied}/{len(PATCHES)} patches applied, "
+          f"{i18n_removed} non-English i18n block(s) removed, "
           f"{len(patched)} bytes)")
 
 

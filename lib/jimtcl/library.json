@@ -10,17 +10,20 @@
     ],
     "srcFilter": [
       "+<jim.c>",
+      "+<utf8.c>",
+      "+<jimregexp.c>",
+      "+<jimiocompat.c>",
       "+<jim-subcmd.c>",
       "+<jim-format.c>",
       "+<jim-nosignal.c>",
       "+<jim-aio.c>",
+      "+<jim-tty-esp32.c>",
       "+<jim-eventloop.c>",
       "+<jim-regexp.c>",
       "+<jim-clock.c>",
       "+<jim-string.c>",
       "+<jim-array.c>",
       "+<jim-file.c>",
-      "+<jim-stdio.c>",
       "+<jimimports.c>"
     ]
   }
