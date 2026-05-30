@@ -1,0 +1,21 @@
+# PlatformIO build artifacts
+.pio/
+.vscode/
+
+# JimTcl sources (cloner séparément via lib/jimtcl/README.md)
+lib/jimtcl/*.c
+lib/jimtcl/*.h
+lib/jimtcl/autosetup/
+lib/jimtcl/configure
+lib/jimtcl/Makefile*
+lib/jimtcl/tests/
+lib/jimtcl/doc/
+lib/jimtcl/examples/
+lib/jimtcl/jimsh
+!lib/jimtcl/jimimports.c
+!lib/jimtcl/library.json
+!lib/jimtcl/README.md
+
+# Generated TCL (régénéré par patch-esp32.py)
+data/writhdeck-esp32.tcl
+
